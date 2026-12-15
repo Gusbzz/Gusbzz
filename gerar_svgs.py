@@ -213,18 +213,18 @@ def pill_row(labels, cy, size=11, gap=10, pad=13):
 
 
 # ---------- 1. HEADER ----------
-H = 188
+H = 150
 body = card(0, 0, W, H, "c0", [
-    (90, 170, 130, "#1f7a4f", .55, "d1", "blur"),
-    (770, 40, 150, "#8a2240", .55, "d2", "blur"),
-    (620, 190, 130, "#3d2d8c", .55, "d1", "blur"),
-    (330, 0, 100, "#1d4f7a", .35, "d2", "blur"),
+    (90, 140, 115, "#1f7a4f", .55, "d1", "blur"),
+    (770, 30, 130, "#8a2240", .55, "d2", "blur"),
+    (620, 160, 115, "#3d2d8c", .55, "d1", "blur"),
+    (330, -10, 90, "#1d4f7a", .35, "d2", "blur"),
 ])
 body += f'''
-<circle cx="{W/2}" cy="72" r="56" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-<text class="f" x="{W/2}" y="84" font-size="42" font-weight="700" fill="#f4f5f7" text-anchor="middle" letter-spacing="-0.5">{NOME}</text>
-<text class="f" x="{W/2}" y="114" font-size="11" fill="#8b919c" text-anchor="middle" letter-spacing="5">{TAGLINE}</text>
-{pill_row(TAGS, 146)}'''
+<circle cx="{W/2}" cy="47" r="44" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+<text class="f" x="{W/2}" y="60" font-size="38" font-weight="700" fill="#f4f5f7" text-anchor="middle" letter-spacing="-0.5">{NOME}</text>
+<text class="f" x="{W/2}" y="86" font-size="10.5" fill="#8b919c" text-anchor="middle" letter-spacing="5">{TAGLINE}</text>
+{pill_row(TAGS, 114)}'''
 open(f"{OUT}/header.svg", "w", encoding="utf-8").write(base(W, H, body))
 
 # ---------- 2. SOBRE + cards laterais ----------
