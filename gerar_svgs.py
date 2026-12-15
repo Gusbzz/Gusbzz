@@ -17,9 +17,10 @@ SOBRE_L2 = "simplesmente funciona."
 SOBRE_TERM = "> aberto a colaborações"
 IMG_SOBRE = "images/notebook"   # dentro de assets/ (extensão opcional: .png .jpg .webp .svg)
 GITHUB_USER = "Gusbzz"          # seu usuário do GitHub (card de commits)
+CONTAGEM = "contribuicoes"      # "contribuicoes" = igual ao gráfico do perfil (12 meses) · "commits" = só commits do ano
 CARD2 = "SEGURANÇA PRIMEIRO"   # usado só se a imagem abaixo não existir
 IMG_CARD2 = "images/numeric"    # logo no card de baixo da direita (dentro de assets/)
-ZOOM_CARD2 = 1.6                # zoom da imagem nesse card (1 = sem zoom)
+ZOOM_CARD2 = 1.3                # zoom da imagem nesse card (1 = sem zoom)
 FOCO_CARD2 = (0.5, 0.5)         # ponto central do zoom: (0,0)=canto sup. esquerdo, (1,1)=inf. direito
 # Stack em grupos: (TÍTULO, [links do readmecodegen.com]). Ícones são baixados 1x para assets/icons/
 _I = "https://www.readmecodegen.com/api/social-icon?size=64&shape=circle&bg=%23000000&name="
@@ -60,21 +61,31 @@ def ler_token():
 
 
 def buscar_commits():
-    """Retorna {'ano', 'total', 'semanas'} via API GraphQL do GitHub. Usa cache de 15 min."""
+    """Retorna {'total', 'semanas', 'rotulo'} via API GraphQL do GitHub. Usa cache de 15 min.
+    CONTAGEM = "contribuicoes": mesmo número do gráfico do perfil (todas as contribuições, últimos 12 meses).
+    CONTAGEM = "commits": só commits desde 1º de janeiro."""
     if os.path.exists(CACHE) and time.time() - os.path.getmtime(CACHE) < 900:
         c = json.load(open(CACHE, encoding="utf-8"))
-        if c.get("user") == GITHUB_USER:
+        if c.get("user") == GITHUB_USER and c.get("contagem") == CONTAGEM:
             return c
     token = ler_token()
     if not token:
         print("AVISO: sem token do GitHub -> card de commits mostra '—' (veja .github_token)")
         return None
     ano = datetime.now(timezone.utc).year
-    q = {"query": """query($u:String!,$de:DateTime!){ user(login:$u){ contributionsCollection(from:$de){
-            totalCommitContributions
-            contributionCalendar{ weeks{ contributionDays{ contributionCount } } } } } }""",
-         "variables": {"u": GITHUB_USER, "de": f"{ano}-01-01T00:00:00Z"}}
-    req = urllib.request.Request("https://api.github.com/graphql", data=json.dumps(q).encode(),
+    if CONTAGEM == "commits":
+        args, var_de = "(from:$de)", f"{ano}-01-01T00:00:00Z"
+        q = """query($u:String!,$de:DateTime!){ user(login:$u){ contributionsCollection(from:$de){
+              totalCommitContributions
+              contributionCalendar{ totalContributions weeks{ contributionDays{ contributionCount } } } } } }"""
+        variaveis = {"u": GITHUB_USER, "de": var_de}
+    else:  # sem "from" = últimos 12 meses, exatamente o período do gráfico do perfil
+        q = """query($u:String!){ user(login:$u){ contributionsCollection{
+              totalCommitContributions
+              contributionCalendar{ totalContributions weeks{ contributionDays{ contributionCount } } } } } }"""
+        variaveis = {"u": GITHUB_USER}
+    req = urllib.request.Request("https://api.github.com/graphql",
+                                 data=json.dumps({"query": q, "variables": variaveis}).encode(),
                                  headers={"Authorization": f"bearer {token}", "User-Agent": "readme-svg"})
     try:
         r = json.load(urllib.request.urlopen(req, timeout=15))
@@ -84,8 +95,14 @@ def buscar_commits():
     except Exception as e:
         print("AVISO: não consegui buscar os commits:", e)
         return None
-    semanas = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in cc["contributionCalendar"]["weeks"]]
-    dados = {"user": GITHUB_USER, "ano": ano, "total": cc["totalCommitContributions"], "semanas": semanas[-26:]}
+    cal = cc["contributionCalendar"]
+    semanas = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in cal["weeks"]]
+    if CONTAGEM == "commits":
+        total, rotulo, sub = cc["totalCommitContributions"], f"COMMITS EM {ano}", ""
+    else:
+        total, rotulo, sub = cal["totalContributions"], "CONTRIBUIÇÕES", "últimos 12 meses"
+    dados = {"user": GITHUB_USER, "contagem": CONTAGEM, "ano": ano, "total": total,
+             "rotulo": rotulo, "sub": sub, "semanas": semanas[-26:]}
     json.dump(dados, open(CACHE, "w", encoding="utf-8"))
     return dados
 
@@ -313,10 +330,14 @@ body += card(x0, 0, RW, CH, "c2", [
 ], r=14)
 # commits do ano + mini gráfico de atividade semanal
 cm = buscar_commits()
-total = f"{cm['total']:,}".replace(",", ".") if cm else "—"
+total_card = f"{cm['total']:,}".replace(",", ".") if cm else "—"
 ano = cm["ano"] if cm else datetime.now().year
-body += f'''<text class="f" x="{x0+22}" y="44" font-size="28" font-weight="700" fill="#f4f5f7" letter-spacing="-0.5">{total}</text>
-<text class="f" x="{x0+22}" y="66" font-size="9" fill="#9aa3c7" letter-spacing="1.6">COMMITS EM {ano}</text>'''
+rotulo = cm.get("rotulo", f"COMMITS EM {ano}") if cm else ("CONTRIBUIÇÕES" if CONTAGEM != "commits" else f"COMMITS EM {ano}")
+sub = cm.get("sub", "") if cm else ("últimos 12 meses" if CONTAGEM != "commits" else "")
+body += f'''<text class="f" x="{x0+22}" y="{40 if sub else 44}" font-size="28" font-weight="700" fill="#f4f5f7" letter-spacing="-0.5">{total_card}</text>
+<text class="f" x="{x0+22}" y="{58 if sub else 66}" font-size="9" fill="#9aa3c7" letter-spacing="1.6">{rotulo}</text>'''
+if sub:
+    body += f'<text class="f" x="{x0+22}" y="71" font-size="8.5" fill="#6f7899">{sub}</text>'
 sem = cm["semanas"][-20:] if cm else [0] * 20
 mx = max(sem) or 1
 bx, bw_, gap, base_y, alt = x0 + 152, 3.2, 1.6, 66, 32
@@ -445,4 +466,4 @@ print("SVGs gerados em:", OUT)
 for f in sorted(os.listdir(OUT)):
     print("  -", f)
 print("Nome no header:", NOME)
-print("Commits:", total, "em", ano)
+print("Card:", total_card, rotulo, sub)
