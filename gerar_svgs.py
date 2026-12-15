@@ -29,6 +29,8 @@ STACK = [
     ("LEARNING",  [_I + "java", _I + "spring"]),
 ]
 W = 840
+ESPACO = 10        # espaço extra entre os cards grandes (margem transparente no topo de cada SVG)
+GAP_INTERNO = 16   # espaço entre o card Sobre e os dois cards da direita
 FONT = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace"
 # --------------------------------------------------------
@@ -154,7 +156,11 @@ def text_w(s, size, k=0.56):
     return len(s) * size * k
 
 
-def base(w, h, body, defs=""):
+def base(w, h, body, defs="", topo=0):
+    """topo = margem transparente acima do conteúdo (afasta este card do anterior no README)."""
+    if topo:
+        body = f'<g transform="translate(0 {topo})">{body}</g>'
+        h += topo
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
 <defs>
   <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="45"/></filter>
@@ -207,25 +213,25 @@ def pill_row(labels, cy, size=11, gap=10, pad=13):
 
 
 # ---------- 1. HEADER ----------
-H = 280
+H = 188
 body = card(0, 0, W, H, "c0", [
-    (90, 230, 150, "#1f7a4f", .55, "d1", "blur"),
-    (770, 60, 170, "#8a2240", .55, "d2", "blur"),
-    (620, 260, 150, "#3d2d8c", .55, "d1", "blur"),
-    (330, 20, 110, "#1d4f7a", .35, "d2", "blur"),
+    (90, 170, 130, "#1f7a4f", .55, "d1", "blur"),
+    (770, 40, 150, "#8a2240", .55, "d2", "blur"),
+    (620, 190, 130, "#3d2d8c", .55, "d1", "blur"),
+    (330, 0, 100, "#1d4f7a", .35, "d2", "blur"),
 ])
 body += f'''
-<circle cx="{W/2}" cy="118" r="78" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-<text class="f" x="{W/2}" y="132" font-size="48" font-weight="700" fill="#f4f5f7" text-anchor="middle" letter-spacing="-0.5">{NOME}</text>
-<text class="f" x="{W/2}" y="168" font-size="11.5" fill="#8b919c" text-anchor="middle" letter-spacing="5">{TAGLINE}</text>
-{pill_row(TAGS, 206)}'''
+<circle cx="{W/2}" cy="72" r="56" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+<text class="f" x="{W/2}" y="84" font-size="42" font-weight="700" fill="#f4f5f7" text-anchor="middle" letter-spacing="-0.5">{NOME}</text>
+<text class="f" x="{W/2}" y="114" font-size="11" fill="#8b919c" text-anchor="middle" letter-spacing="5">{TAGLINE}</text>
+{pill_row(TAGS, 146)}'''
 open(f"{OUT}/header.svg", "w", encoding="utf-8").write(base(W, H, body))
 
 # ---------- 2. SOBRE + cards laterais ----------
 H = 190
 LW = 556
-RW = W - LW - 12
-CH = (H - 12) / 2
+RW = W - LW - GAP_INTERNO
+CH = (H - GAP_INTERNO) / 2
 body = card(0, 0, LW, H, "c1", [
     (160, 40, 130, "#9b1f45", .6, "d1", "blur"),
     (430, 160, 120, "#4a1f6b", .55, "d2", "blur"),
@@ -243,7 +249,7 @@ img = imagem_embutida(IMG_SOBRE) if IMG_SOBRE else None
 if img:
     body += f'<image href="{img}" x="310" y="18" width="226" height="154" preserveAspectRatio="xMidYMid meet"/>'
 
-x0 = LW + 12
+x0 = LW + GAP_INTERNO
 body += card(x0, 0, RW, CH, "c2", [
     (x0 + 40, 70, 80, "#2a3f9a", .6, "d1", "soft"),
     (x0 + 230, 10, 70, "#6b2a8a", .5, "d2", "soft"),
@@ -262,7 +268,7 @@ for i, v in enumerate(sem):
     op = .35 + .65 * (v / mx)
     body += f'<rect x="{bx + i*(bw_+gap):.1f}" y="{base_y-h:.1f}" width="{bw_}" height="{h:.1f}" rx="1" fill="#7aa2ff" opacity="{op:.2f}"/>'
 
-y1 = CH + 12
+y1 = CH + GAP_INTERNO
 body += card(x0, y1, RW, CH, "c3", [
     (x0 + 200, y1 + 70, 80, "#1f6b5a", .55, "d2", "soft"),
     (x0 + 30, y1 + 10, 60, "#2a2f8a", .5, "d1", "soft"),
@@ -272,7 +278,7 @@ sx, sy = x0 + RW / 2, y1 + 34
 body += f'''<path d="M{sx} {sy-15} L{sx+12} {sy-10} L{sx+12} {sy} C{sx+12} {sy+9} {sx+6} {sy+14} {sx} {sy+17} C{sx-6} {sy+14} {sx-12} {sy+9} {sx-12} {sy} L{sx-12} {sy-10} Z" fill="#f2b84b"/>
 <path d="M{sx-5} {sy+1} L{sx-1} {sy+5} L{sx+6} {sy-4}" fill="none" stroke="#2a1f0c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 <text class="f" x="{sx}" y="{y1+CH-17}" font-size="9.5" fill="#a9b8ae" text-anchor="middle" letter-spacing="2.5">{CARD2}</text>'''
-open(f"{OUT}/about.svg", "w", encoding="utf-8").write(base(W, H, body))
+open(f"{OUT}/about.svg", "w", encoding="utf-8").write(base(W, H, body, topo=ESPACO))
 
 # ---------- 3. STACK ----------
 ICON, GAP_I, PAD_G = 64, 10, 22          # tamanho do ícone, espaço entre ícones, respiro de cada lado da divisória
@@ -329,7 +335,7 @@ for li, grupos in enumerate(linhas):
             body += f'<line x1="{dx:.1f}" y1="{y_tit-12}" x2="{dx:.1f}" y2="{y_ic+ICON+4}" stroke="#ffffff" stroke-opacity=".10"/>'
             x += PAD_G * 2
 print(f"Stack: ícones de {ICON}px em {len(linhas)} linha(s)")
-open(f"{OUT}/stack.svg", "w", encoding="utf-8").write(base(W, H, body))
+open(f"{OUT}/stack.svg", "w", encoding="utf-8").write(base(W, H, body, topo=ESPACO))
 
 # ---------- 4. BOTÕES ----------
 ICONS = {
