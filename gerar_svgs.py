@@ -19,8 +19,8 @@ IMG_SOBRE = "images/notebook"   # dentro de assets/ (extensão opcional: .png .j
 GITHUB_USER = "Gusbzz"          # seu usuário do GitHub (card de commits)
 CONTAGEM = "contribuicoes"      # "contribuicoes" = igual ao gráfico do perfil (12 meses) · "commits" = só commits do ano
 CARD2 = "SEGURANÇA PRIMEIRO"   # usado só se a imagem abaixo não existir
-IMG_CARD2 = "images/numeric"    # logo no card de baixo da direita (dentro de assets/)
-ZOOM_CARD2 = 1.3                # zoom da imagem nesse card (1 = sem zoom)
+IMG_CARD2 = "images/notebook2"    # logo no card de baixo da direita (dentro de assets/)
+ZOOM_CARD2 = 1.0                # zoom da imagem nesse card (1 = sem zoom)
 FOCO_CARD2 = (0.5, 0.5)         # ponto central do zoom: (0,0)=canto sup. esquerdo, (1,1)=inf. direito
 # Stack em grupos: (TÍTULO, [links do readmecodegen.com]). Ícones são baixados 1x para assets/icons/
 _I = "https://www.readmecodegen.com/api/social-icon?size=64&shape=circle&bg=%23000000&name="
@@ -123,8 +123,9 @@ def imagem_embutida(caminho, max_px=480):
     mime = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp", "gif": "gif", "svg": "svg+xml"}.get(ext, "png")
     if ext != "svg":
         try:  # reduz a imagem se o Pillow estiver instalado (pip install pillow)
-            from PIL import Image
+            from PIL import Image, ImageOps
             im = Image.open(io.BytesIO(dados))
+            im = ImageOps.exif_transpose(im)   # respeita a orientação EXIF (fotos "deitadas")
             im.thumbnail((max_px, max_px))
             buf = io.BytesIO()
             if im.mode in ("RGBA", "LA", "P"):
